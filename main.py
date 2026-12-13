@@ -1,6 +1,7 @@
 import re
 from pathlib import Path
 
+from salinity_filter import filter_by_salinity
 from sea import Sea, SeaError
 
 IDENTIFIER_PATTERN = r"(?:Sea|море)"
@@ -65,11 +66,31 @@ def print_table(seas):
         print(f"{sea.name:<{name_width}} | {sea.depth:>12g} | {sea.salinity:>12g}")
 
 
+def read_salinity(prompt):
+    text = input(prompt).strip().replace(",", ".")
+    try:
+        return float(text)
+    except ValueError as error:
+        raise SeaError("Введите солёность числом, например 18,2") from error
+
+
+def show_salinity_filter(seas):
+    try:
+        minimum = read_salinity("Минимальная солёность, ‰: ")
+        maximum = read_salinity("Максимальная солёность, ‰: ")
+        filtered_seas = filter_by_salinity(seas, minimum, maximum)
+    except SeaError as error:
+        print(f"Ошибка: {error}")
+        return
+    print_table(filtered_seas)
+
+
 def run_menu(seas):
     while True:
         print("\nМеню программы «Моря»")
         print("1. Показать таблицу морей")
         print("2. Сортировать моря по глубине")
+        print("3. Фильтровать моря по солёности")
         print("0. Выход")
         menu_choice = input("Выберите пункт меню: ").strip()
         if menu_choice == "0":
@@ -78,8 +99,10 @@ def run_menu(seas):
             print_table(seas)
         elif menu_choice == "2":
             print_table(sort_by_depth(seas))
+        elif menu_choice == "3":
+            show_salinity_filter(seas)
         else:
-            print("Такого пункта нет. Выберите 0, 1 или 2.")
+            print("Такого пункта нет. Выберите 0, 1, 2 или 3.")
 
 
 def main():
